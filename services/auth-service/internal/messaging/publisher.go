@@ -7,6 +7,10 @@ import (
 	"github.com/nats-io/nats.go"
 )
 
+const (
+	SubjectUserCreated = "users.created"
+)
+
 type Publisher struct {
 	Conn *nats.Conn
 }
@@ -17,8 +21,7 @@ func NewPublisher(conn *nats.Conn) *Publisher {
 	}
 }
 
-func (p *Publisher) Publish(
-	subject string,
+func (p *Publisher) PublishUserCreated(
 	event events.UserCreatedEvent,
 ) error {
 	data, err := json.Marshal(event)
@@ -28,7 +31,7 @@ func (p *Publisher) Publish(
 	}
 
 	return p.Conn.Publish(
-		subject,
+		SubjectUserCreated,
 		data,
 	)
 }

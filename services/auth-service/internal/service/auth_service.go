@@ -2,11 +2,13 @@ package service
 
 import (
 	"auth-service/internal/email"
+	"auth-service/internal/events"
 	"auth-service/internal/model"
 	"auth-service/internal/repository"
 	"auth-service/internal/security"
 	"context"
 	"errors"
+	"log"
 	"os"
 	"strings"
 	"time"
@@ -16,18 +18,18 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+type EventPublisher interface {
+	PublishUserCreated(
+		payload events.UserCreatedEvent,
+	) error
+}
+
 type AuthService struct {
 	userRepo     *repository.UserRepository
 	passwordRepo *repository.PasswordRepository
 	emailSender email.Sender
 	frontendURL string
-}
-
-type EventPublisher interface {
-	Publish(
-		subject string,
-		payload any,
-	) error
+	publisher EventPublisher
 }
 
 func NewAuthService(
@@ -35,12 +37,14 @@ func NewAuthService(
 	passwordRepo *repository.PasswordRepository,
 	emailSender email.Sender,
 	frontendURL string,
+	publisher EventPublisher,
 ) *AuthService {
 	return &AuthService{
 		userRepo: userRepo,
 		passwordRepo: passwordRepo,
 		emailSender: emailSender,
 		frontendURL: strings.TrimRight(frontendURL, "/"),
+		publisher: publisher,
 	}
 }
 
@@ -74,6 +78,23 @@ func (s *AuthService) Signup(
 	if err := s.userRepo.CreateUser(ctx, user); err != nil {
 		return nil, err
 	}
+
+	// NATS Implementation
+	// event creation
+	event := events.UserCreatedEvent{
+		UserID: user.ID,
+		Email: user.Email,
+		CreatedAt: user.CreatedAt,
+	}
+
+	// publish event
+	if err := s.publisher.PublishUserCreated(event); err != nil {
+        log.Printf(
+            "Failed to publish user.created event for user %s: %v",
+            user.ID,
+            err,
+        )
+    }
 
 	return user, nil
 }

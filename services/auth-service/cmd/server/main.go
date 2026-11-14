@@ -3,6 +3,7 @@ package main
 import (
 	"auth-service/internal/email"
 	"auth-service/internal/handler"
+	"auth-service/internal/messaging"
 	"auth-service/internal/middleware"
 	"auth-service/internal/repository"
 	"auth-service/internal/service"
@@ -26,11 +27,43 @@ func main() {
 	}
 	defer db.Close()
 
+	// NATS connection
+	natsURL := os.Getenv("NATS_URL")
+
+	if natsURL == "" {
+		natsURL = "nats://nats:4222"
+	}
+
+	natsClient, err := messaging.NewNATSConnection(natsURL)
+
+	if err != nil {
+		log.Fatal("NATS connection faild: ", err)
+	}
+
+	defer natsClient.Close()
+
+	// NATS publisher
+	publisher := messaging.NewPublisher(natsClient.Conn())
+
 	userRepo := repository.NewUserRepository(db)
 	passwordRepo := repository.NewPasswordRepository(db)
-	emailSender := email.NewSMTPSender("localhost", "6543", "soumya", "soumya@123", "soumyadipdey802@gmail.com")
 
-	authService := service.NewAuthService(userRepo, passwordRepo, emailSender, "http://localhost:8080/")
+	// SMTP server
+	emailSender := email.NewSMTPSender(
+		"localhost", 
+		"6543", 
+		"soumya", 
+		"soumya@123", 
+		"soumyadipdey802@gmail.com",
+	)
+
+	authService := service.NewAuthService(
+		userRepo, 
+		passwordRepo, 
+		emailSender, 
+		"http://localhost:8080/", 
+		publisher,
+	)
 
 	authHandler := handler.NewAuthHandler(authService)
 
@@ -53,7 +86,7 @@ func main() {
 	http.Handle(
 		"/users/me",
 		middleware.Auth(meHandler),
-	)	
+	)
 
 	log.Println("Auth service is running on: 8080")
 

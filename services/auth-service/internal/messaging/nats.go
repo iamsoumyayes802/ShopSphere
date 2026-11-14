@@ -7,7 +7,7 @@ import (
 )
 
 type NATSClient struct {
-	Conn *nats.Conn
+	conn *nats.Conn
 }
 
 func NewNATSConnection(url string) (*NATSClient, error) {
@@ -23,10 +23,14 @@ func NewNATSConnection(url string) (*NATSClient, error) {
 	log.Println("Connected to NATS")
 
 	return &NATSClient{
-		Conn: nc,
+		conn: nc,
 	}, nil
 }
 
-func (n *NATSClient) Close() {
-	n.Conn.Drain()
+func (n *NATSClient) Conn() *nats.Conn {
+    return n.conn
+}
+
+func (n *NATSClient) Close() error {
+	return n.conn.Drain()
 }

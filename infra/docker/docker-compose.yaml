@@ -14,6 +14,7 @@ services:
       - DATABASE_URL=postgres://postgres:postgres@auth-db:5432/auth_db?sslmode=disable
       - JWT_PRIVATE_KEY_PATH=/run/secrets/jwt_private.pem
       - JWT_PUBLIC_KEY_PATH=/run/secrets/jwt_public.pem
+      - NATS_URL=nats://nats:4222
     volumes:
       - auth_app_data:/var/lib/app/data
       - ../../services/auth-service/keys/jwt_private.pem:/run/secrets/jwt_private.pem:ro
@@ -65,21 +66,22 @@ services:
     ports:
       - "4222:4222"
       - "8222:8222"
-
-  web:
-    build:
-      context: ../../
-      dockerfile: Dockerfile
-    container_name: web
     restart: unless-stopped
-    ports:
-      - "8081:3000"
-    networks:
-      - shopsphere-network
-    volumes:
-      - .:/app
-      - /app/node_modules
-      - /app/.next
+
+  # web:
+  #   build:
+  #     context: ../../
+  #     dockerfile: Dockerfile
+  #   container_name: web
+  #   restart: unless-stopped
+  #   ports:
+  #     - "8081:3000"
+  #   networks:
+  #     - shopsphere-network
+  #   volumes:
+  #     - .:/app
+  #     - /app/node_modules
+  #     - /app/.next
 
 volumes:
   auth_db_data:
