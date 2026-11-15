@@ -8,6 +8,7 @@ import (
 	"auth-service/internal/security"
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"os"
 	"strings"
@@ -78,6 +79,8 @@ func (s *AuthService) Signup(
 	if err := s.userRepo.CreateUser(ctx, user); err != nil {
 		return nil, err
 	}
+
+	fmt.Fprintln(os.Stderr, "DEBUG: user created", user.ID)
 
 	// NATS Implementation
 	// event creation

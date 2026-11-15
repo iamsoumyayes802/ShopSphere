@@ -15,6 +15,14 @@ services:
       - JWT_PRIVATE_KEY_PATH=/run/secrets/jwt_private.pem
       - JWT_PUBLIC_KEY_PATH=/run/secrets/jwt_public.pem
       - NATS_URL=nats://nats:4222
+    develop:
+      watch:
+        - action: rebuild
+          path: ../../services/auth-service
+          ignore:
+            - .git/
+            - "*.md"
+            - tmp/
     volumes:
       - auth_app_data:/var/lib/app/data
       - ../../services/auth-service/keys/jwt_private.pem:/run/secrets/jwt_private.pem:ro
@@ -22,6 +30,8 @@ services:
     depends_on:
       auth-db:
         condition: service_healthy
+      nats:
+        condition: service_started
     networks:
       - shopsphere-network
 
@@ -67,6 +77,8 @@ services:
       - "4222:4222"
       - "8222:8222"
     restart: unless-stopped
+    networks:
+      - shopsphere-network
 
   # web:
   #   build:
